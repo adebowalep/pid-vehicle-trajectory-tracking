@@ -47,7 +47,7 @@ def panels(plt, df, x, groups, title):
                              figsize=(10, 3 * len(groups)))
     for ax, (ylabel, series) in zip(axes[:, 0], groups):
         for column, label in series:
-            ax.plot(df[x], df[column], label=label, linewidth=1)
+            ax.plot(df[x].to_numpy(), df[column].to_numpy(), label=label, linewidth=1)
         ax.set_ylabel(ylabel)
         ax.grid(True, alpha=0.3)
         ax.legend(loc='upper right')
@@ -131,7 +131,7 @@ def compare(plt, runs, save):
         for run in runs:
             t = read_telemetry(run)
             if t is not None:
-                ax.plot(t['iteration'], t[column], linewidth=1,
+                ax.plot(t['iteration'].to_numpy(), t[column].to_numpy(), linewidth=1,
                         label=os.path.basename(os.path.normpath(run)))
         ax.set_xlabel('Control iteration (not elapsed time)')
         ax.set_ylabel(ylabel)
