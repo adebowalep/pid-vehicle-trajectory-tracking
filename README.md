@@ -172,6 +172,24 @@ Gains and options are environment variables:
 | `REFERENCE_CLOCK` | `sim` | `frame` restores the original frame-counting reference (it stalled in 3 of 3 runs on the VM) |
 | `CONTROLLER_BIND` | `127.0.0.1` | address the controller listens on; keep it local |
 
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `project/pid_controller/pid_controller.{h,cpp}` | The `PID` class: `Init`, `UpdateError` (discrete integral and derivative), `TotalError`, `UpdateDeltaTime`, `Reset`. Two instances are created in `main.cpp`. |
+| `project/pid_controller/main.cpp` | C++ WebSocket server: reads telemetry, runs the planner, computes the steering and speed errors, calls the PIDs, sends steer/throttle/brake, logs `pid_telemetry.csv`. |
+| `project/pid_controller/control_utils.h` | Header-only helpers: angle wrapping, aim-point selection, throttle/brake mapping. Unit tested. |
+| `project/pid_controller/` (other files) | Udacity's planner (behavior FSM, spiral and cost functions), `json.hpp`, bundled Eigen, `matplotlibcpp.h`. |
+| `project/simulatorAPI.py` | Python client between CARLA and the controller (Udacity's, with the clock and heading-feedback changes). |
+| `project/run_main_pid.sh`, `run_experiment.sh`, `vm_experiment.sh`, `record_run.sh`, `tune_sweep*.sh` | Build/run the controller, run one logged 90 s experiment, tuning sweeps, screen recording. |
+| `project/analyze_runs.py`, `evaluation_plots.py`, `plot_pid.py`, `summarize_runs.py`, `check_metrics_csv.py` | Metrics, figures and comparisons from the archived telemetry (no CARLA needed). |
+| `project/tests/` | Unit tests (`test_control.cpp`) and `run_tests.sh`. |
+| `project/runs/` | One folder per simulator run: config, telemetry CSV, logs, plots; run18 also has `tracking.mp4`. |
+| `project/results/` | Figures used in the report and README. |
+| `reports/controller_comparison.csv` | Metrics for all 22 runs. |
+| `REPORT.md` | The project report: plots, what each PID term does, tuning, automatic tuning, model-free against model-based control. |
+| `docs/` | Architecture, environment, audit, rubric mapping, evaluation, portfolio review. |
+
 ## Engineering challenges
 
 * **A 1 s time resolution.** The starter computed the time step with `time()`, which is 0 for most cycles. The controller now
