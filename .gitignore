@@ -5,3 +5,8 @@ CMakeCache.txt
 /project/pid_controller/pid_controller
 /project/pid_telemetry.csv
 /project/pid_run_config.txt
+/project/pid_controller/Makefile
+/project/pid_controller/cmake_install.cmake
+/project/pid_controller/CMakeFiles/
+/project/steer_pid_data.txt
+/project/throttle_pid_data.txt
