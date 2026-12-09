@@ -8,6 +8,7 @@ run_id="${1:?usage: ./record_run.sh <run_id> [record_seconds]}"
 secs="${2:-70}"
 ff="$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" || exit 1
 size="$(xrandr --current 2>/dev/null | awk '/\*/ {print $1; exit}')"
+size="${size%%_*}"   # xrandr prints e.g. 1232x1232_59.95-445_dcv
 size="${size:-1280x1024}"
 echo "ffmpeg: $ff  screen: $size  display: ${DISPLAY:-:0}"
 
