@@ -257,6 +257,12 @@ int main (int argc, char** argv)
   // Archive them (see ../run_experiment.sh) before starting the next run.
   ofstream file_steer("steer_pid_data.txt", ofstream::trunc);
   ofstream file_throttle("throttle_pid_data.txt", ofstream::trunc);
+  ofstream file_telemetry("pid_telemetry.csv", ofstream::trunc);
+  file_telemetry << "iteration,sim_time,dt,status,ref_speed,speed,speed_error,"
+                    "speed_p,speed_i,speed_d,throttle,brake,desired_heading,yaw,"
+                    "heading_error,steer_p,steer_i,steer_d,steer,cross_track_error,"
+                    "x,y,target_x,target_y" << endl;
+
   ofstream file_config("pid_run_config.txt", ofstream::trunc);
   file_config << "stationary=" << stationary
               << "\nsteer_kp=" << settings.steer_kp
@@ -395,7 +401,7 @@ int main (int argc, char** argv)
           ////////////////////////////////////////
 
           // Update the delta time with the previous command
-          pid_steer.UpdateDeltaTime(new_delta_time);
+          const double used_delta_time = pid_steer.UpdateDeltaTime(new_delta_time);
 
           // Steering error = HEADING error (rad): the direction from the car to a
           // point ahead on the planned path, minus the car's current heading.
@@ -470,6 +476,25 @@ int main (int argc, char** argv)
           file_steer << i << " " << error_steer << " " << steer_output << endl;
           file_throttle << i << " " << error_throttle << " " << brake_output
                         << " " << throttle_output << endl;
+
+          // Extra signals for analysis: P, I and D are logged separately.
+          const char* status = stationary ? "stationary"
+                               : !trajectory_ok ? "invalid"
+                               : !target.valid ? "no_heading" : "ok";
+          const double nan = std::numeric_limits<double>::quiet_NaN();
+          file_telemetry << std::setprecision(10) << i << ',' << sim_time << ','
+              << used_delta_time << ',' << status << ',' << desired_speed << ','
+              << velocity << ',' << error_throttle << ',' << pid_throttle.PTerm() << ','
+              << pid_throttle.ITerm() << ',' << pid_throttle.DTerm() << ','
+              << throttle_output << ',' << brake_output << ','
+              << (target.valid ? target.heading : nan) << ',' << vehicle_yaw << ','
+              << error_steer << ',' << pid_steer.PTerm() << ',' << pid_steer.ITerm() << ','
+              << pid_steer.DTerm() << ',' << steer_output << ','
+              << control::cross_track_error(x_points, y_points, x_position, y_position) << ','
+              << x_position << ',' << y_position << ','
+              << (target.valid ? target.x : nan) << ','
+              << (target.valid ? target.y : nan) << endl;
+
 
           // Send control
           json msgJson;
