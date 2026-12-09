@@ -1,0 +1,5 @@
+=== run03: SPEED_KI=0.0
+=== run04: SPEED_KI=0.02
+=== run05: SPEED_KP=0.4 SPEED_KI=0.02
+=== run06: STEER_KP=0.5
+=== run07: STEER_KD=0.15
