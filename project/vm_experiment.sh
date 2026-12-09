@@ -43,7 +43,8 @@ sleep 20   # let the town finish loading
 # about 25 s to spawn the car, so the picture is taken after that).
 shot="$HOME/shot_$run_id.png"
 ( sleep $((seconds / 2 + 15)); gnome-screenshot -f "$shot" ) &
+shot_pid=$!
 ./run_experiment.sh "$run_id" "$seconds"
-wait
+wait "$shot_pid"   # only the screenshot job; CARLA keeps running
 [ -f "$shot" ] && mv "$shot" "runs/$run_id/screenshot.png"
 echo "Done: runs/$run_id"
