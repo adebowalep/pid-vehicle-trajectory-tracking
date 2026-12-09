@@ -168,6 +168,11 @@ void path_planner(vector<double>& x_points, vector<double>& y_points, vector<dou
   if(best_spirals.size() > 0)
   	best_spiral_idx = best_spirals[best_spirals.size()-1];
 
+  // Every candidate may be rejected (e.g. all collide). Keep the points we
+  // already have instead of reading spirals_x[-1].
+  if(best_spiral_idx < 0)
+  	return;
+
   int index = 0;
   int max_points = 20;
   int add_points = spirals_x[best_spiral_idx].size();
