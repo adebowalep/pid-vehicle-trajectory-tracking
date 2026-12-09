@@ -16,6 +16,9 @@ for run in sys.argv[1:]:
     if not os.path.exists(os.path.join(run, "pid_telemetry.csv")):
         continue
     rows, c = load(run)
+    if len(rows) < 10:
+        print("| %s | INVALID: no telemetry logged (simulator/client failed to start) |" % os.path.basename(run.rstrip("/")) + " |" * 9)
+        continue
     g = lambda r, k: float(r[k])
     moving = [g(r, "speed_error") for r in rows if g(r, "ref_speed") > 0.5]
     steady = [g(r, "speed_error") for r in rows if g(r, "ref_speed") > 0.5 and g(r, "sim_time") > 8.0]
