@@ -1,225 +1,156 @@
-# Control and Trajectory Tracking for Autonomous Vehicle
+# Control and Trajectory Tracking for an Autonomous Vehicle
 
-In this project, you will apply the skills you have acquired in this course to design a Proportional-Integral-Derivative (PID) controller to perform vehicle trajectory tracking. Given a trajectory as an array of locations, and a simulation environment, you will design and code a PID controller and test its efficiency on the CARLA simulator used in the industry.
+A C++ PID controller that makes a CARLA vehicle follow the trajectory produced by a
+path planner. One PID controls **steering** (heading error) and one controls **speed**
+(throttle and brake). Results and analysis are in [REPORT.md](REPORT.md).
 
-## Dependency - Udacity VM Workspace
-The state code in this repository is aligned to run on the Udacity VM workspace. Refer to the classroom page **Ubuntu VM Workspace - Overview** to learn how to access the VM workspace and its restrictions and best practices. 
+Based on [udacity/nd013-c6-control-starter](https://github.com/udacity/nd013-c6-control-starter).
 
-However, to set up your local machine with the necessary tools, you must have either *Windows Subsystem for Linux* (WSL) or *Ubuntu 20.04* or *18.04 LTS*. Below is the list of tools installed in the Udacity VM workspace that you should install on your local machine.
+## Run it (Udacity VM, Ubuntu 20.04)
 
-- [CARLA simulator 0.9.9.4](https://github.com/carla-simulator/carla/releases/tag/0.9.9). <br/>
-    You can find more details at [CARLA Quick Start Installation](https://carla.readthedocs.io/en/latest/start_quickstart/). The deb installation is the easiest way to get the latest release in Linux.
-    ```bash
-    sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 1AF1527DE64CB8D9
-    sudo add-apt-repository "deb [arch=amd64] http://dist.carla.org/carla $(lsb_release -sc) main"
-    sudo apt-get update # Update the Debian package index
-    sudo apt-get install carla-simulator=0.9.10-2 
-    ```
+**Terminal 1: start CARLA** and leave it running. Restart it between runs.
 
-    The installation directory must be **/opt/carla-simulator/** on your Linux machine. To verify, open a terminal an launch CARLA as:
-    ```bash
-    cd /opt/carla-simulator
-    ./CarlaUE4.sh
-    ```
-    The Carla Simulator should launch in a few seconds. You can close it after verification. 
-
-
-- [NICE DCV Server](https://docs.aws.amazon.com/dcv/latest/adminguide/setting-up-installing-linux-prereq.html). <br/>
-    This includes the Nvidia drivers along with CUDA libraries for the underlying Tesla T4 GPU.
-
-    ```bash
-    Sat Oct 14 15:31:45 2023       
-    +---------------------------------------------------------------------------------------+
-    | NVIDIA-SMI 535.104.12             Driver Version: 535.104.12   CUDA Version: 12.2     |
-    |-----------------------------------------+----------------------+----------------------+
-    | GPU  Name                 Persistence-M | Bus-Id        Disp.A | Volatile Uncorr. ECC |
-    | Fan  Temp   Perf          Pwr:Usage/Cap |         Memory-Usage | GPU-Util  Compute M. |
-    |                                         |                      |               MIG M. |
-    |=========================================+======================+======================|
-    |   0  Tesla T4                       On  | 00000000:00:1E.0 Off |                    0 |
-    | N/A   31C    P0              27W /  70W |   2093MiB / 15360MiB |     27%      Default |
-    |                                         |                      |                  N/A |
-    +-----------------------------------------+----------------------+----------------------+
-                                                                                            
-    +---------------------------------------------------------------------------------------+
-    | Processes:                                                                            |
-    |  GPU   GI   CI        PID   Type   Process name                            GPU Memory |
-    |        ID   ID                                                             Usage      |
-    |=======================================================================================|
-    |    0   N/A  N/A      1055      G   /usr/lib/xorg/Xorg                           67MiB |
-    |    0   N/A  N/A      1521      G   /usr/lib/xorg/Xorg                           89MiB |
-    |    0   N/A  N/A      1669      G   /usr/bin/gnome-shell                         23MiB |
-    |    0   N/A  N/A      1948    C+G   /usr/lib/x86_64-linux-gnu/dcv/dcvagent      398MiB |
-    |    0   N/A  N/A      3320      G   ...sion,SpareRendererForSitePerProcess       30MiB |
-    |    0   N/A  N/A      4489    C+G   ...aries/Linux/CarlaUE4-Linux-Shipping     1348MiB |
-    +---------------------------------------------------------------------------------------+
-    ```
-
-
-    ```bash
-    dcv version
-    # Output
-    NICE DCV 2023.0 (r15487)
-    Copyright (C) 2010-2023 NICE s.r.l.
-    ```
-
-- C++ 
-    ```bash
-    gcc --version
-    # Output
-    gcc (Ubuntu 9.4.0-1ubuntu1~20.04.2) 9.4.0
-    ```
-- Git
-- [OpenCV](https://docs.opencv.org/4.x/d7/d9f/tutorial_linux_install.html)
-- [CMake](https://askubuntu.com/questions/161104/how-do-i-install-make) and Make
-- [VSCode](https://code.visualstudio.com/download)
-- [Eigen Library for C++](https://eigen.tuxfamily.org/index.php?title=Main_Page)
-- [Point Cloud Library](https://pointclouds.org/downloads/)
-- Python3 and Pip v20.xx or above. 
-    ```bash
-    python3 --version
-    # Output
-    Python 3.8.10
-    ```
-- ROS
-
-- Project specific dependencies
-    ```bash
-    # Required for building project
-    sudo apt-get install -y libgoogle-glog-dev libgtest-dev
-    # Required for running project. 
-    # Install carla python package
-    sudo python3 /usr/lib/python3/dist-packages/easy_install.py /opt/carla-simulator/PythonAPI/carla/dist/carla-0.9.9-py3.7-linux-x86_64.egg
-    # Install python requirements
-    pip install pandas matplotlib numpy pygame websocket-client
-    ```
-
-# Instructions
-The sections ahead will guide you through the steps to build and run the project. 
-
-## Step 1. Log into VM Workspace
-
-Open the VM workspace and log into the VM to practice the current project. 
-Once you log into the VM, open a Terminal window. 
-
-<br/><br/>
-
-## Step 2. Clone the Repository
-
-Fork the repository to your Github account and clone the repository to the workspace using the commands below. 
-
-```bash
-git clone https://github.com/udacity/nd013-c6-control-starter.git
-```
-
-Change to the project directory.
-```bash
-cd nd013-c6-control-starter/project
-```
-
-<br/><br/>
-
-## Step 3. Review the starter files
-You will find the following files in the project directory.
-
-```bash
-.
-├── cserver_dir
-├── install-ubuntu.sh
-├── manual_control.py
-├── pid_controller/     # TODO Files
-├── plot_pid.py
-├── run_main_pid.sh
-├── simulatorAPI.py
-├── steer_pid_data.txt
-└── throttle_pid_data.txt
-```
-
-<br/><br/>
-
-## Step 4. Start the Carla Server
-Start the Carla server by executing the following shell script. 
 ```bash
 /opt/carla-simulator/CarlaUE4.sh
 ```
 
+**Terminal 2: one-time setup**, from the repository's `project/` folder.
 
-<br/><br/>
-
-## Step 5. Install Dependencies
-Open another Terminal tab, and change to the **nd013-c6-control-starter/project**  directory. Execute the following shell script to install the project-specific dependencies. 
 ```bash
 ./install-ubuntu.sh
 ```
-This file will install utilities such as, `libuv1-dev`, `libssl-dev`, `libz-dev`, `uWebSockets`. 
-
-<br/><br/>
-
-## Step 6. Update the Project Code
-
-Change to the **pid_controller/** directory.
-```bash
-cd pid_controller/
-```
-Before you start coding, we strongly recommend you look at the rubric in your classroom, against which the human Mentor will review your submission. Your submission must satisfy all rubric criteria to pass the project; otherwise, the Mentor may ask you to re-submit. 
-
-
-Update the following files as per the classroom instructions. You will TODO markers as well in these files. 
-
-- **pid_controller.h**
-- **pid_controller.cpp**
-- **main.cpp**
-
-
-<br/>
-
-> **Important**: At this moment, it is important to save your work and push it back to the remote Github repository. 
-
-<br/><br/>
-
-### Update Notes
-In the previous version of the project starter code, we had **libcarla-install/** and **rpclib/** directories inside the **pid_controller/** directory. But, those directories are no longer needed in the current version of the starter code because the current **CMakeLists.txt** file has corresponding `includes` and `libs` added at `/opt/carla-source`.
-
-To give some old context, when we had **rpclib/** directory inside the starter files, we used to compile the **rpclib** library using the following commands. 
-```bash
-cd pid_controller/
-rm -rf rpclib
-git clone https://github.com/rpclib/rpclib.git
-```
-This library is a **msgpack-rpc** library written using modern C++. The goal of building this library was to provide a simple RPC solution. However, all of the above-mentioned steps are **no longer needed** in the current version of the project strarter code. 
-
-<br/><br/>
-
-## Step 7. Build and Execute the Project
-
-When you finish updating the project files, you can execute the project using the commands below. 
 
 ```bash
-# Build the project
-# Run the following commands from the pid_controller/ directory
-cmake .
-# The command below compiles your c++ code. Run it after each time you edit the CPP or Header files
-make
+sudo apt-get install -y libgoogle-glog-dev libgtest-dev
 ```
 
 ```bash
-# Run the project
-cd ..
-# Run the following commands from the nd013-c6-control-starter/project directory
+pip3 install pandas matplotlib websocket-client pygame numpy
+```
+
+Install only what is missing: the VM already has most of these.
+
+**Test the controller logic** (needs only g++):
+
+```bash
+./tests/run_tests.sh
+```
+
+**Build.** `make clean` removes old object files shipped with the starter.
+
+```bash
+cd pid_controller && cmake . && make clean && make && cd ..
+```
+
+**Step 1, stationary vehicle** (take the screenshot now; the car must not move):
+
+```bash
+./run_main_pid.sh --stationary
+```
+
+**Normal run** (Ctrl+C to stop):
+
+```bash
 ./run_main_pid.sh
 ```
-If the execution fails silently, you can use **ctrl + C** to stop, and try again. 
 
-Another possible error you may get is `bind failed. Error: Address already in use`. In such a case, you can kill the process occupying the required port using the commands below.
+**Tuning run**: fixed length, logs and plots archived in `runs/<id>/`.
 
 ```bash
-ps -aux | grep carla
-# Use the IDs displayed in the output of the last command. 
-kill id     
+STEER_KP=0.3 STEER_KI=0 STEER_KD=0 ./run_experiment.sh run01 90
 ```
 
-<br/><br/>
+**Plot** the latest run, or compare archived runs:
 
-## Step 8. Check the Rubric and Submit
+```bash
+python3 plot_pid.py --save results/final
+```
 
-Re-check the rubric in the classroom and ensure that your submission satisfies all rubric criteria to pass the project. Once you are confident, submit the project. 
+```bash
+python3 plot_pid.py --compare runs/run01 runs/run02 --save results/compare
+```
+
+### Settings (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `STEER_KP`, `STEER_KI`, `STEER_KD` | 0.30, 0.002, 0.05 | steering gains |
+| `SPEED_KP`, `SPEED_KI`, `SPEED_KD` | 0.25, 0.05, 0.0 | speed gains |
+| `LOOKAHEAD` | 3.0 | minimum distance to the steering aim point (m) |
+| `REFERENCE_CLOCK` | unset | `sim`: move the reference path by elapsed simulation time |
+
+The default gains are **provisional starting values**, not CARLA-tuned.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `project/pid_controller/pid_controller.h`, `.cpp` | PID class |
+| `project/pid_controller/control_utils.h` | angle wrapping, aim point, pedal mapping, cross-track error |
+| `project/pid_controller/main.cpp` | server: telemetry in, planner, two PIDs, commands out, logs |
+| `project/pid_controller/*planner*`, `*spiral*`, `cost_functions*` | planner from the previous project |
+| `project/simulatorAPI.py` | CARLA client: sends telemetry, applies commands |
+| `project/run_main_pid.sh` | starts controller and client |
+| `project/run_experiment.sh` | one archived tuning run |
+| `project/plot_pid.py` | plots and metrics |
+| `project/tests/` | tests that run without CARLA |
+| `project/install-ubuntu.sh` | installs uWebSockets and libraries |
+
+Logs written in `project/` and truncated at each controller start:
+
+* `steer_pid_data.txt`: iteration, heading error, steering output
+* `throttle_pid_data.txt`: iteration, speed error, brake, throttle
+* `pid_telemetry.csv`: time, speeds, headings, P/I/D terms, position, cross-track error
+* `pid_run_config.txt`: the gains actually used
+
+The classroom text calls the logs `thottle_data.txt` and `steer_data.txt`; the code
+uses the starter's real names above.
+
+## How it works
+
+```
+CARLA -> simulatorAPI.py --websocket :4567--> main.cpp
+  (path points, speeds, position, yaw, velocity, time)
+main.cpp: path_planner() -> steering PID, speed PID
+main.cpp --(steer, throttle, brake, new path)--> simulatorAPI.py -> CARLA
+```
+
+**PID.** `u = Kp*e + Ki*integral(e dt) + Kd*de/dt`, clamped to the output limits.
+The error is always *desired minus actual*, so no minus sign is needed.
+
+* The first sample has no derivative, which avoids a start-up spike.
+* Zero, negative, non-finite or over 1 s intervals are not integrated or differentiated.
+* Anti-windup: the integral stops growing while the output is past a limit in that direction.
+* `dt` comes from the simulator time stamp. The starter used `time()`, which only
+  resolves whole seconds.
+
+**Speed.** `error = v_points.back() - velocity` (m/s). Output in [-1, 1]: positive is
+throttle, negative is brake, never both. At a zero target and near standstill the
+brake holds the car.
+
+**Steering.** `error = wrap(desired_heading - vehicle_yaw)` (rad). The desired heading
+points from the car to the first path point ahead of it and at least `LOOKAHEAD` away.
+Positions are CARLA world coordinates. CARLA's y axis points right, so a positive error
+means "turn right", the same sign as CARLA's steer. Output is in [-1.2, 1.2]; the client
+clamps it to CARLA's [-1, 1].
+
+This is a heading error, not a wheel angle: the PID turns it into a steer command.
+
+## Changes to the supplied client
+
+* Sends `vehicle_yaw`, the car's measured heading. The existing `yaw` field is the
+  heading of the planned path, which cannot be used as feedback. The planner still
+  receives `yaw` unchanged.
+* Clamps steer, throttle and brake to CARLA's valid ranges.
+* Optional `REFERENCE_CLOCK=sim`. By default the reference path advances 0.05 s of
+  travel every rendered frame, so above 20 frames/s it runs ahead of the car.
+
+In `main.cpp` there is also one guard in `path_planner()` against reading index -1
+when no spiral is selected.
+
+## Troubleshooting
+
+* **Port 4567 or "Address already in use":** find the process with `ps aux | grep pid_controller`
+  and stop only that one.
+* **Desktop freezes but the terminal runs:** close the DCV desktop tab and reopen it.
+* **Old cars remain:** restart CARLA.
