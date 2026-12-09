@@ -1,7 +1,6 @@
 # PID trajectory tracking: report
 
-> **Status.** Built, unit tested and run in CARLA on the Udacity VM (runs 01-17). The
-> simulator video is still **PENDING**: the VM has no screen recorder installed.
+> **Status.** Built, unit tested and run in CARLA on the Udacity VM (runs 01-18).
 
 ## 1. Evidence
 
@@ -15,7 +14,12 @@ the on-screen display shows the planner's "DECEL TO STOP" behaviour at a stop li
 
 ![Driving run17](project/results/final/driving_run17.png)
 
-**Simulator video** — PENDING. Not recorded yet.
+**Simulator video (run18, final gains, 70 s of screen recording).**
+[runs/run18/tracking.mp4](project/runs/run18/tracking.mp4) shows the car driving with the
+CARLA window, the speed/throttle/brake readout and the planner state ("DECEL TO STOP",
+"FOLLOW LANE") next to the terminal. One frame:
+
+![Frame from the run18 video](project/results/final/driving_run18_frame.png)
 
 ## 2. What the plots show
 
@@ -112,6 +116,7 @@ samples with speed below 0.1 m/s, a target of at least 1 m/s and throttle above 
 | run15 | steering Kp 1.0 | 1.00/0.002/0.05 | 0.25/0.05/0 | 1.00 | 0.91 | 4.75 | 0.056 | 0 | 234 |
 | run16 | repeat of run14 | 0.70/0.002/0.05 | 0.15/0.05/0 | 0.95 | 0.85 | 3.52 | 0.083 | 0 | 231 |
 | run17 | final defaults, no overrides | 0.70/0.002/0.05 | 0.15/0.05/0 | 0.95 | 0.85 | 3.50 | 0.085 | 0 | 231 |
+| run18 | final defaults, screen-recorded | 0.70/0.002/0.05 | 0.15/0.05/0 | 1.00 | 0.91 | 3.00 | 0.072 | 0 | 230 |
 
 run03 and run12 logged nothing because the simulator window stayed black; they are kept
 in `runs/` as failures, are not used for any conclusion, and the CARLA warm-up delay in
@@ -152,8 +157,9 @@ activity, so 0.7 was kept as the balance. Limits: one route, one 90 s length (ab
 235 m), one run per setting except the repeats shown, and no run with other
 obstacles or speeds. These are the best of the tested values, not an optimum.
 
-Run17 used the built-in defaults with no overrides and matched runs 14 and 16, so the
-selected gains are repeatable (three runs: heading RMSE 0.083-0.092, speed RMSE 0.90-0.95).
+Runs 17 and 18 used the built-in defaults with no overrides and matched runs 14 and 16,
+so the selected gains are repeatable (four runs: heading RMSE 0.072-0.092, speed RMSE
+0.90-1.00; run18 was also screen-recorded for the video).
 Comparison plots between runs were not generated.
 
 ## 5. Tracking and recovery
@@ -245,4 +251,4 @@ Improvements, none of them implemented:
 | Plot analysis | section 2 | done |
 | Role of P, I, D | section 3 | done |
 | Auto-tuning, pros and cons, improvements | sections 6–8 | done |
-| Stationary screenshot and video | section 1 | screenshot done, video PENDING |
+| Stationary screenshot and video | section 1 | done |
