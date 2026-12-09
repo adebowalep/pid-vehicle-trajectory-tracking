@@ -1,0 +1,2 @@
+run,cycles,speed_rmse_mps,speed_max_abs_mps,heading_rmse_rad,heading_max_abs_rad,cte_rmse_m,cte_samples,aim_point_distance_median_m,steer_saturated_pct,pedal_saturated_pct,steer_mean_change
+run18,175,0.9471962765742872,2.999999656,0.07231752054497415,0.3191238606,0.0,1,13.334182370350897,0.0,0.0,0.005187567046315517
