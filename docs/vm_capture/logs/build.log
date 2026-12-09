@@ -1,0 +1,88 @@
+Scanning dependencies of target pid_controller
+[  8%] Building CXX object CMakeFiles/pid_controller.dir/main.cpp.o
+In file included from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/object.hpp:15,
+                 from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack.hpp:23,
+                 from /opt/carla-source/LibCarla/source/carla/MsgPack.h:11,
+                 from /opt/carla-source/LibCarla/source/carla/rpc/ActorAttribute.h:9,
+                 from /opt/carla-source/LibCarla/source/carla/client/ActorAttribute.h:9,
+                 from /opt/carla-source/LibCarla/source/carla/client/ActorBlueprint.h:11,
+                 from /home/ubuntu/pid/project/pid_controller/main.cpp:30:
+/opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/v1/object.hpp: In function ‘void clmdep_msgpack::v1::operator<<(clmdep_msgpack::v2::object&, const msgpack_object&)’:
+/opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/v1/object.hpp:656:34: warning: ‘void* memcpy(void*, const void*, size_t)’ copying an object of non-trivial type ‘struct clmdep_msgpack::v2::object’ from an array of ‘const msgpack_object’ {aka ‘const struct msgpack_object’} [-Wclass-memaccess]
+  656 |     std::memcpy(&o, &v, sizeof(v));
+      |                                  ^
+In file included from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/object_fwd.hpp:17,
+                 from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/v1/adaptor/adaptor_base_decl.hpp:14,
+                 from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/adaptor/adaptor_base_decl.hpp:13,
+                 from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/adaptor/adaptor_base.hpp:13,
+                 from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/v1/object_decl.hpp:16,
+                 from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/object_decl.hpp:14,
+                 from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/object.hpp:13,
+                 from /opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack.hpp:23,
+                 from /opt/carla-source/LibCarla/source/carla/MsgPack.h:11,
+                 from /opt/carla-source/LibCarla/source/carla/rpc/ActorAttribute.h:9,
+                 from /opt/carla-source/LibCarla/source/carla/client/ActorAttribute.h:9,
+                 from /opt/carla-source/LibCarla/source/carla/client/ActorBlueprint.h:11,
+                 from /home/ubuntu/pid/project/pid_controller/main.cpp:30:
+/opt/carla-source/Build/rpclib-v2.2.1_c2-c8-libstdcxx-install/include/rpc/msgpack/v2/object_fwd.hpp:23:8: note: ‘struct clmdep_msgpack::v2::object’ declared here
+   23 | struct object : v1::object {
+      |        ^~~~~~
+/home/ubuntu/pid/project/pid_controller/main.cpp: In function ‘void path_planner(std::vector<double>&, std::vector<double>&, std::vector<double>&, double, double, State, bool, std::string, std::vector<std::vector<double> >&, std::vector<std::vector<double> >&, std::vector<std::vector<double> >&, std::vector<int>&)’:
+/home/ubuntu/pid/project/pid_controller/main.cpp:122:27: warning: comparison of integer expressions of different signedness: ‘std::vector<double>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+  122 |    while( x_points.size() < max_points ){
+      |           ~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/home/ubuntu/pid/project/pid_controller/main.cpp:144:20: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<std::vector<PathPoint> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+  144 |   for(int i = 0; i < spirals.size(); i++){
+      |                  ~~^~~~~~~~~~~~~~~~
+/home/ubuntu/pid/project/pid_controller/main.cpp:152:22: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<TrajectoryPoint>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+  152 |     for(int j = 0; j < trajectory.size(); j++){
+      |                    ~~^~~~~~~~~~~~~~~~~~~
+/home/ubuntu/pid/project/pid_controller/main.cpp:181:26: warning: comparison of integer expressions of different signedness: ‘std::vector<double>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+  181 |   while( x_points.size() < max_points && index < add_points ){
+      |          ~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/home/ubuntu/pid/project/pid_controller/main.cpp: In function ‘void set_obst(std::vector<double>, std::vector<double>, std::vector<State>&, bool&)’:
+/home/ubuntu/pid/project/pid_controller/main.cpp:196:20: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<double>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+  196 |  for( int i = 0; i < x_points.size(); i++){
+      |                  ~~^~~~~~~~~~~~~~~~~
+/home/ubuntu/pid/project/pid_controller/main.cpp: In lambda function:
+/home/ubuntu/pid/project/pid_controller/main.cpp:294:90: warning: unused parameter ‘opCode’ [-Wunused-parameter]
+  294 |   h.onMessage([&](uWS::WebSocket<uWS::SERVER> ws, char *data, size_t length, uWS::OpCode opCode)
+      |                                                                              ~~~~~~~~~~~~^~~~~~
+/home/ubuntu/pid/project/pid_controller/main.cpp: In lambda function:
+/home/ubuntu/pid/project/pid_controller/main.cpp:530:50: warning: unused parameter ‘ws’ [-Wunused-parameter]
+  530 |   h.onConnection([&](uWS::WebSocket<uWS::SERVER> ws, uWS::HttpRequest req)
+      |                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ubuntu/pid/project/pid_controller/main.cpp:530:71: warning: unused parameter ‘req’ [-Wunused-parameter]
+  530 |   h.onConnection([&](uWS::WebSocket<uWS::SERVER> ws, uWS::HttpRequest req)
+      |                                                      ~~~~~~~~~~~~~~~~~^~~
+/home/ubuntu/pid/project/pid_controller/main.cpp: In lambda function:
+/home/ubuntu/pid/project/pid_controller/main.cpp:540:62: warning: unused parameter ‘code’ [-Wunused-parameter]
+  540 |   h.onDisconnection([&h](uWS::WebSocket<uWS::SERVER> ws, int code, char *message, size_t length)
+      |                                                          ~~~~^~~~
+/home/ubuntu/pid/project/pid_controller/main.cpp:540:74: warning: unused parameter ‘message’ [-Wunused-parameter]
+  540 |   h.onDisconnection([&h](uWS::WebSocket<uWS::SERVER> ws, int code, char *message, size_t length)
+      |                                                                    ~~~~~~^~~~~~~
+/home/ubuntu/pid/project/pid_controller/main.cpp:540:90: warning: unused parameter ‘length’ [-Wunused-parameter]
+  540 |   h.onDisconnection([&h](uWS::WebSocket<uWS::SERVER> ws, int code, char *message, size_t length)
+      |                                                                                   ~~~~~~~^~~~~~
+In file included from /opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/tuple/tuple.hpp:28,
+                 from /opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/geometry/policies/relate/tupled.hpp:15,
+                 from /opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/geometry/strategies/intersection_strategies.hpp:22,
+                 from /opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/geometry/strategies/strategies.hpp:39,
+                 from /opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/geometry/geometry.hpp:49,
+                 from /opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/geometry.hpp:17,
+                 from /opt/carla-source/LibCarla/source/carla/geom/Rtree.h:11,
+                 from /opt/carla-source/LibCarla/source/carla/road/Map.h:10,
+                 from /opt/carla-source/LibCarla/source/carla/client/Map.h:13,
+                 from /home/ubuntu/pid/project/pid_controller/main.cpp:33:
+/opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/tuple/detail/tuple_basic.hpp: In instantiation of ‘boost::tuples::cons<HT, TT>::cons(typename boost::tuples::access_traits<typename boost::tuples::detail::wrap_non_storeable_type<HT>::type>::parameter_type, const tail_type&) [with HT = boost::geometry::de9im::mask; TT = boost::tuples::cons<boost::geometry::de9im::mask, boost::tuples::null_type>; typename boost::tuples::access_traits<typename boost::tuples::detail::wrap_non_storeable_type<HT>::type>::parameter_type = const boost::geometry::de9im::mask&; boost::tuples::cons<HT, TT>::tail_type = boost::tuples::cons<boost::geometry::de9im::mask, boost::tuples::null_type>]’:
+/opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/geometry/algorithms/detail/relate/de9im.hpp:200:66:   required from here
+/opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/tuple/detail/tuple_basic.hpp:294:23: warning: implicitly-declared ‘constexpr boost::tuples::cons<boost::geometry::de9im::mask, boost::tuples::null_type>::cons(const boost::tuples::cons<boost::geometry::de9im::mask, boost::tuples::null_type>&)’ is deprecated [-Wdeprecated-copy]
+  294 |     : head (h), tail(t) {}
+      |                       ^
+/opt/carla-source/Build/boost-1.72.0-c8-install/include/boost/tuple/detail/tuple_basic.hpp:400:9: note: because ‘boost::tuples::cons<boost::geometry::de9im::mask, boost::tuples::null_type>’ has user-provided ‘boost::tuples::cons<HT, boost::tuples::null_type>& boost::tuples::cons<HT, boost::tuples::null_type>::operator=(const boost::tuples::cons<HT, boost::tuples::null_type>&) [with HT = boost::geometry::de9im::mask]’
+  400 |   cons& operator=(const cons& u) { head = u.head; return *this; }
+      |         ^~~~~~~~
+[ 16%] Linking CXX executable pid_controller
+[100%] Built target pid_controller
+build exit: 0
