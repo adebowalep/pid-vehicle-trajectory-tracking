@@ -253,6 +253,11 @@ class World(object):
         # increase wait time for debug
         wait_time = 0.0
         delta_t = 0.05
+        # The supplied client advances the reference path 0.05 s per rendered
+        # frame, so above 20 frames/s it outruns the planned speed. Opt in with
+        # REFERENCE_CLOCK=sim to advance it by the simulation time that passed.
+        if os.environ.get('REFERENCE_CLOCK') == 'sim' and last_move_time >= 0:
+            delta_t = min(max(sim_time - last_move_time, 0.0), 0.1)
         if (sim_time - last_move_time) > wait_time:
             last_move_time = sim_time
             # move car using interpolation based on the velocity label form trajectory points
