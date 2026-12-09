@@ -216,13 +216,14 @@ double env_or(const char* name, double fallback) {
   return value;
 }
 
-// Controller settings. The defaults are PROVISIONAL starting values: they have
-// not been tuned in CARLA. See ../REPORT.md for the tuning procedure.
+// Controller settings. The defaults were selected from fixed-length runs in CARLA
+// (runs run02-run16, see ../REPORT.md section 4). They are the best of those
+// experiments on one route and one 90 s run length, not a proven optimum.
 struct Settings {
-  double steer_kp = env_or("STEER_KP", 0.30);
+  double steer_kp = env_or("STEER_KP", 0.70);
   double steer_ki = env_or("STEER_KI", 0.002);
   double steer_kd = env_or("STEER_KD", 0.05);
-  double speed_kp = env_or("SPEED_KP", 0.25);
+  double speed_kp = env_or("SPEED_KP", 0.15);
   double speed_ki = env_or("SPEED_KI", 0.05);
   double speed_kd = env_or("SPEED_KD", 0.0);
   double lookahead = env_or("LOOKAHEAD", 3.0);  // m

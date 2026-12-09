@@ -74,12 +74,13 @@ python3 plot_pid.py --compare runs/run01 runs/run02 --save results/compare
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `STEER_KP`, `STEER_KI`, `STEER_KD` | 0.30, 0.002, 0.05 | steering gains |
-| `SPEED_KP`, `SPEED_KI`, `SPEED_KD` | 0.25, 0.05, 0.0 | speed gains |
+| `STEER_KP`, `STEER_KI`, `STEER_KD` | 0.70, 0.002, 0.05 | steering gains |
+| `SPEED_KP`, `SPEED_KI`, `SPEED_KD` | 0.15, 0.05, 0.0 | speed gains |
 | `LOOKAHEAD` | 3.0 | minimum distance to the steering aim point (m) |
 | `REFERENCE_CLOCK` | unset | `sim`: move the reference path by elapsed simulation time |
 
-The default gains are **provisional starting values**, not CARLA-tuned.
+The default gains were selected from 14 valid fixed-length CARLA runs (see REPORT.md
+section 4). They are the best found on one route and 90 s run length, not a proven optimum.
 
 ## Files
 
