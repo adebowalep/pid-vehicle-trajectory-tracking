@@ -44,6 +44,9 @@
 #include "planning_params.h"
 #include "utils.h"
 #include "pid_controller.h"
+#include "control_utils.h"
+#include <cstdlib>
+#include <iomanip>
 
 #include <limits>
 #include <iostream>
@@ -52,7 +55,6 @@
 #include <math.h>
 #include <vector>
 #include <cmath>
-#include <time.h>
 
 using namespace std;
 using json = nlohmann::json;
@@ -200,52 +202,95 @@ void set_obst(vector<double> x_points, vector<double> y_points, vector<State>& o
 	obst_flag = true;
 }
 
-int main ()
+// Read a tuning value from the environment so gains can be changed between runs
+// without recompiling. Rejects anything that is not a finite number >= 0.
+double env_or(const char* name, double fallback) {
+  const char* text = std::getenv(name);
+  if (text == nullptr || *text == '\0') return fallback;
+  char* end = nullptr;
+  const double value = std::strtod(text, &end);
+  if (*end != '\0' || !std::isfinite(value) || value < 0.0) {
+    cerr << "Ignoring invalid " << name << "='" << text << "', using " << fallback << endl;
+    return fallback;
+  }
+  return value;
+}
+
+// Controller settings. The defaults are PROVISIONAL starting values: they have
+// not been tuned in CARLA. See ../REPORT.md for the tuning procedure.
+struct Settings {
+  double steer_kp = env_or("STEER_KP", 0.30);
+  double steer_ki = env_or("STEER_KI", 0.002);
+  double steer_kd = env_or("STEER_KD", 0.05);
+  double speed_kp = env_or("SPEED_KP", 0.25);
+  double speed_ki = env_or("SPEED_KI", 0.05);
+  double speed_kd = env_or("SPEED_KD", 0.0);
+  double lookahead = env_or("LOOKAHEAD", 3.0);  // m
+};
+
+// Below these speeds a zero-speed target means "hold the car still" (m/s).
+const double kStopTargetSpeed = 0.05;
+const double kStopActualSpeed = 0.20;
+const double kHoldBrake = 0.5;
+
+int main (int argc, char** argv)
 {
+  // --stationary reproduces project step 1: both PID objects exist, but the car
+  // is held still with the brake. Use it for the stationary screenshot.
+  bool stationary = false;
+  for (int a = 1; a < argc; ++a) {
+    if (string(argv[a]) == "--stationary") {
+      stationary = true;
+    } else {
+      cerr << "Unknown option: " << argv[a] << " (only --stationary is supported)" << endl;
+      return -1;
+    }
+  }
+
   cout << "starting server" << endl;
   uWS::Hub h;
 
-  double new_delta_time;
+  const Settings settings;
   int i = 0;
 
-  fstream file_steer;
-  file_steer.open("steer_pid_data.txt", std::ofstream::out | std::ofstream::trunc);
-  file_steer.close();
-  fstream file_throttle;
-  file_throttle.open("throttle_pid_data.txt", std::ofstream::out | std::ofstream::trunc);
-  file_throttle.close();
+  // The log files are truncated once per run and then appended to.
+  // Archive them (see ../run_experiment.sh) before starting the next run.
+  ofstream file_steer("steer_pid_data.txt", ofstream::trunc);
+  ofstream file_throttle("throttle_pid_data.txt", ofstream::trunc);
+  ofstream file_config("pid_run_config.txt", ofstream::trunc);
+  file_config << "stationary=" << stationary
+              << "\nsteer_kp=" << settings.steer_kp
+              << "\nsteer_ki=" << settings.steer_ki
+              << "\nsteer_kd=" << settings.steer_kd
+              << "\nspeed_kp=" << settings.speed_kp
+              << "\nspeed_ki=" << settings.speed_ki
+              << "\nspeed_kd=" << settings.speed_kd
+              << "\nlookahead_m=" << settings.lookahead << endl;
+  file_config.close();
 
-  time_t prev_timer;
-  time_t timer;
-  time(&prev_timer);
-
-  // initialize pid steer
-  /**
-  * TODO (Step 1): create pid (pid_steer) for steer command and initialize values
-  **/
-
-
-  // initialize pid throttle
-  /**
-  * TODO (Step 1): create pid (pid_throttle) for throttle command and initialize values
-  **/
-
+  // Step 1: the two PID objects. Argument order: Kp, Ki, Kd, max, min.
   PID pid_steer = PID();
   PID pid_throttle = PID();
+  pid_steer.Init(settings.steer_kp, settings.steer_ki, settings.steer_kd, 1.2, -1.2);
+  pid_throttle.Init(settings.speed_kp, settings.speed_ki, settings.speed_kd, 1.0, -1.0);
 
-  h.onMessage([&pid_steer, &pid_throttle, &new_delta_time, &timer, &prev_timer, &i, &prev_timer](uWS::WebSocket<uWS::SERVER> ws, char *data, size_t length, uWS::OpCode opCode)
+  cout << "PID steer    Kp=" << settings.steer_kp << " Ki=" << settings.steer_ki
+       << " Kd=" << settings.steer_kd << " limits [-1.2, 1.2]" << endl;
+  cout << "PID throttle Kp=" << settings.speed_kp << " Ki=" << settings.speed_ki
+       << " Kd=" << settings.speed_kd << " limits [-1, 1]" << endl;
+  if (stationary) cout << "STATIONARY STAGE: the vehicle is held with the brake" << endl;
+
+  // Previous simulation time stamp (s), used to compute delta time.
+  bool have_prev_time = false;
+  double prev_sim_time = 0.0;
+
+  h.onMessage([&](uWS::WebSocket<uWS::SERVER> ws, char *data, size_t length, uWS::OpCode opCode)
   {
-        auto s = hasData(data);
+        auto s = hasData(string(data, length));
 
         if (s != "") {
 
           auto data = json::parse(s);
-
-          // create file to save values
-          fstream file_steer;
-          file_steer.open("steer_pid_data.txt");
-          fstream file_throttle;
-          file_throttle.open("throttle_pid_data.txt");
 
           vector<double> x_points = data["traj_x"];
           vector<double> y_points = data["traj_y"];
@@ -281,96 +326,10 @@ int main ()
 
           path_planner(x_points, y_points, v_points, yaw, velocity, goal, is_junction, tl_state, spirals_x, spirals_y, spirals_v, best_spirals);
 
-          // Save time and compute delta time
-          time(&timer);
-          new_delta_time = difftime(timer, prev_timer);
-          prev_timer = timer;
-
-          ////////////////////////////////////////
-          // Steering control
-          ////////////////////////////////////////
-
-          /**
-          * TODO (step 3): uncomment these lines
-          **/
-//           // Update the delta time with the previous command
-//           pid_steer.UpdateDeltaTime(new_delta_time);
-
-          // Compute steer error
-          double error_steer;
-
-
-          double steer_output;
-
-          /**
-          * TODO (step 3): compute the steer error (error_steer) from the position and the desired trajectory
-          **/
-//           error_steer = 0;
-
-          /**
-          * TODO (step 3): uncomment these lines
-          **/
-//           // Compute control to apply
-//           pid_steer.UpdateError(error_steer);
-//           steer_output = pid_steer.TotalError();
-
-//           // Save data
-//           file_steer.seekg(std::ios::beg);
-//           for(int j=0; j < i - 1; ++j) {
-//               file_steer.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-//           }
-//           file_steer  << i ;
-//           file_steer  << " " << error_steer;
-//           file_steer  << " " << steer_output << endl;
-
-          ////////////////////////////////////////
-          // Throttle control
-          ////////////////////////////////////////
-
-          /**
-          * TODO (step 2): uncomment these lines
-          **/
-//           // Update the delta time with the previous command
-//           pid_throttle.UpdateDeltaTime(new_delta_time);
-
-          // Compute error of speed
-          double error_throttle;
-          /**
-          * TODO (step 2): compute the throttle error (error_throttle) from the position and the desired speed
-          **/
-          // modify the following line for step 2
-          error_throttle = 0;
-
-
-
-          double throttle_output;
-          double brake_output;
-
-          /**
-          * TODO (step 2): uncomment these lines
-          **/
-//           // Compute control to apply
-//           pid_throttle.UpdateError(error_throttle);
-//           double throttle = pid_throttle.TotalError();
-
-//           // Adapt the negative throttle to break
-//           if (throttle > 0.0) {
-//             throttle_output = throttle;
-//             brake_output = 0;
-//           } else {
-//             throttle_output = 0;
-//             brake_output = -throttle;
-//           }
-
-//           // Save data
-//           file_throttle.seekg(std::ios::beg);
-//           for(int j=0; j < i - 1; ++j){
-//               file_throttle.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
-//           }
-//           file_throttle  << i ;
-//           file_throttle  << " " << error_throttle;
-//           file_throttle  << " " << brake_output;
-//           file_throttle  << " " << throttle_output << endl;
+          // Controllers are connected in the next steps: hold the car still.
+          const double steer_output = 0.0;
+          const double throttle_output = 0.0;
+          const double brake_output = 1.0;
 
 
           // Send control
@@ -395,8 +354,6 @@ int main ()
           auto msg = msgJson.dump();
 
           i = i + 1;
-          file_steer.close();
-          file_throttle.close();
 
       ws.send(msg.data(), msg.length(), uWS::OpCode::TEXT);
 
@@ -405,8 +362,12 @@ int main ()
   });
 
 
-  h.onConnection([](uWS::WebSocket<uWS::SERVER> ws, uWS::HttpRequest req)
+  h.onConnection([&](uWS::WebSocket<uWS::SERVER> ws, uWS::HttpRequest req)
   {
+      // A new client is an independent run: drop all controller history.
+      pid_steer.Reset();
+      pid_throttle.Reset();
+      have_prev_time = false;
       cout << "Connected!!!" << endl;
     });
 
