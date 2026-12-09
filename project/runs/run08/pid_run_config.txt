@@ -1,0 +1,9 @@
+stationary=0
+steer_kp=0.3
+steer_ki=0.002
+steer_kd=0.05
+speed_kp=0.25
+speed_ki=0
+speed_kd=0
+lookahead_m=3
+reference_clock=sim
