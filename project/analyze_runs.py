@@ -23,6 +23,15 @@ Metric definitions (t = sim_time in s from the telemetry, never the row index):
   settling time  first launch only: time from the first sample with ref_speed >= 2.5
                  until speed stays within +-0.3 m/s (10 % of 3 m/s) of the reference
                  until the reference next drops below 2.5. NaN if it never does.
+  steady state   "ss_speed_error_cruise": mean(ref - speed) over the part of each 3 m/s cruise
+                 segment that is more than 10 s old, so restart transients are excluded
+                 (positive = slower than the target; NaN if no segment lasts 10 s).
+  stopped hold   "stopped_brake_frac": among samples with ref < 0.5 and speed < 0.1 m/s, the
+                 fraction with brake >= 0.4 (the controller holds 0.5).
+  bend           "heading_max_abs_rad" is the peak at the route's one sharp bend (x = 225-230 m);
+                 "bend_recovery_s" is the time from that peak until abs(error) < 0.05 rad.
+  steering       "steer_sign_changes": sign changes of the steer command while moving;
+                 "max_steer_step": largest change between two consecutive samples.
   saturation     fraction of samples with steer |u| >= 1, throttle >= 0.999,
                  brake >= 0.999. (The 0.5 hold brake at standstill is not saturation.)
   variation      sum(|u_i - u_(i-1)|) / (t_end - t_start): command change per second.
@@ -91,6 +100,29 @@ def variation(t, u):
     return float(np.sum(np.abs(np.diff(u))) / span) if span > 0 else float("nan")
 
 
+def steady_state_error(t, se, ref, settle_s=10.0):
+    """Mean speed error in the part of each 3 m/s cruise segment that is more than settle_s
+    seconds old (so the restart transient is excluded). NaN if no segment lasts that long."""
+    cruise = ref >= 2.99
+    picked = []
+    start = None
+    for k in range(len(t)):
+        if cruise[k] and start is None:
+            start = t[k]
+        if not cruise[k]:
+            start = None
+        if cruise[k] and t[k] - start > settle_s:
+            picked.append(se[k])
+    return float(np.mean(picked)) if picked else float("nan")
+
+
+def bend_recovery(t, he):
+    """Seconds from the largest abs heading error until it first drops below 0.05 rad (NaN if never)."""
+    k = int(np.argmax(np.abs(he)))
+    back = np.where(np.abs(he[k:]) < 0.05)[0]
+    return float(t[k + back[0]] - t[k]) if back.size else float("nan")
+
+
 def settling_time(t, speed, ref):
     idx = np.where(ref >= 2.5)[0]
     if idx.size == 0:
@@ -147,6 +179,7 @@ def analyse(run):
         median_dt_s=round(float(np.median(positive_dt)), 3),
         max_dt_s=round(float(np.max(np.diff(t))), 3),
         zero_dt_samples=int(np.sum(np.diff(t) <= 0)),
+        gaps_over_1s=int(np.sum(np.diff(t) > 1.0)),
         heading_rmse_rad=rmse(he),
         heading_rmse_tw_rad=rmse(he[1:], w[1:]),
         heading_rmse_after8s_rad=rmse(he[late]),
@@ -161,6 +194,12 @@ def analyse(run):
         max_overshoot_cruise_after8s=float(max(0.0, np.max((sp - ref)[cruise & late]))) if (cruise & late).any() else float("nan"),
         max_decel_lag=float(max(0.0, np.max((sp - ref)[moving & ~cruise]))) if (moving & ~cruise).any() else float("nan"),
         settling_time_first_launch_s=settling_time(t, sp, ref),
+        ss_speed_error_cruise=steady_state_error(t, se, ref),
+        stopped_samples=int(np.sum((ref < 0.5) & (sp < 0.1))),
+        stopped_brake_frac=float(np.mean(brk[(ref < 0.5) & (sp < 0.1)] >= 0.4)) if ((ref < 0.5) & (sp < 0.1)).any() else float("nan"),
+        steer_sign_changes=int(np.sum(np.diff(np.sign(steer[moving][steer[moving] != 0])) != 0)),
+        max_steer_step=float(np.max(np.abs(np.diff(steer)))),
+        bend_recovery_s=bend_recovery(t, he),
         steer_sat_frac=float(np.mean(np.abs(steer) >= 1.0 - 1e-3)),
         throttle_sat_frac=float(np.mean(thr >= 0.999)),
         brake_sat_frac=float(np.mean(brk >= 0.999)),
@@ -176,6 +215,40 @@ def analyse(run):
         note="",
     )
     return row
+
+
+# Offline objective used to re-rank archived runs (lower is better). Each term is divided by
+# the same term of the reference run, so a run equal to the reference scores 1.0.
+OBJECTIVE_WEIGHTS = {
+    "heading_rmse_rad": 0.30,
+    "speed_rmse_launch": 0.25,
+    "steer_variation_per_s": 0.10,
+    "max_overshoot_cruise": 0.20,
+    "path_length_m": 0.15,  # inverted: covering less route than the reference costs more
+}
+OVERSHOOT_FLOOR = 0.25  # m/s, so a zero-overshoot run does not give a division by ~0
+
+
+def objective(row, ref):
+    """Weighted, normalised cost of one valid run against a reference run. A stalled run
+    (stuck samples) gets +10: a controller that stops moving is never an improvement."""
+    if not row["valid"]:
+        return float("nan")
+    cost = 0.0
+    for key, weight in OBJECTIVE_WEIGHTS.items():
+        num, den = row[key], ref[key]
+        if key == "max_overshoot_cruise":
+            num, den = max(num, OVERSHOOT_FLOOR), max(den, OVERSHOOT_FLOOR)
+        if key == "path_length_m":
+            num, den = den, num
+        cost += weight * num / den
+    return cost + (10.0 if row["stuck_samples"] >= 10 else 0.0)
+
+
+def rank(rows, reference="run02"):
+    ref = next(r for r in rows if r["run"] == reference and r["valid"])
+    scored = [(objective(r, ref), r) for r in rows if r["valid"] and r["reference_clock"] == "sim"]
+    return sorted(scored, key=lambda p: p[0])
 
 
 def analyse_all(runs_dir):
@@ -208,6 +281,7 @@ def main():
     ap.add_argument("--runs", default=os.path.join(here, "runs"))
     ap.add_argument("--csv", default=os.path.join(here, "..", "reports", "controller_comparison.csv"))
     ap.add_argument("--plots", help="folder for the evaluation figures")
+    ap.add_argument("--rank", action="store_true", help="print the offline objective ranking")
     args = ap.parse_args()
     if not os.path.isdir(args.runs):
         raise SystemExit("runs folder not found: %s" % args.runs)
@@ -215,6 +289,10 @@ def main():
     if not rows:
         raise SystemExit("no runs found in %s" % args.runs)
     write_csv(rows, args.csv)
+    if args.rank:
+        print("offline ranking against run02 (lower is better; NOT closed-loop tuning):")
+        for cost, r in rank(rows):
+            print("  %-6s J=%.3f  gains %s" % (r["run"], cost, gains_label(r)))
     if args.plots:
         import evaluation_plots
         evaluation_plots.make_all(args.runs, rows, args.plots)

@@ -19,13 +19,13 @@ Audit of the repository as found, before the changes in this branch.
 | Simulator link | Python client `simulatorAPI.py`, JSON over WebSocket to the C++ server. Opt-in `REFERENCE_CLOCK=sim`. |
 | Experiments | 18 runs archived under `project/runs/` (telemetry CSV, run config, logs, plots). run03 and run12 logged nothing and are documented as invalid. |
 | Evidence | Stationary-stage screenshot, run17 and run18 driving screenshots, `project/runs/run18/tracking.mp4` (70 s screen recording of a real CARLA run). |
-| Tests | `project/tests/test_control.cpp` (about 40 checks) run by `run_tests.sh`. |
+| Tests | `project/tests/test_control.cpp` (about 100 assertions in 43 blocks after this work; about 40 before it) run by `run_tests.sh`. |
 | CI | `.github/workflows/manual.yml`, the starter's Jira workflow. It failed on every pull request. |
 | Docs | `README.md`, `REPORT.md` (rubric checklist in section 10). |
 
 ## Verified before changing anything
 
-* The telemetry CSVs of runs 01-18 load, and the figures quoted in `REPORT.md` section 4 can be
+* The telemetry CSVs of runs 01-18 (the runs that existed at the start) load, and the figures quoted in `REPORT.md` section 4 can be
   recomputed from them (heading RMSE, speed RMSE, overshoot, stuck samples).
 * Unit tests compile and pass with Apple clang 21 locally and with g++ 9.4 on the VM.
 * `run18/tracking.mp4` decodes: 70.0 s, 1280x1280, 10 fps, h264. Frames show a car driving in CARLA.
@@ -41,8 +41,9 @@ Audit of the repository as found, before the changes in this branch.
 | 5 | The control period is long: median 0.56 s (1.8 Hz) of simulation time, with 1.7 s gaps. This limits usable gains and is not stated in the report. | Limitation | Measured and documented. |
 | 6 | The speed overshoot at every restart from standstill follows a ~1.7 s simulation-time gap during which the last throttle command stays applied. Gains change its size but not its cause. | Controller/simulator interaction | Quantified; mitigation proposed, not implemented. |
 | 7 | run01 (frame clock) stalled for 94 samples near x = 181 m; the cause was never found. | Open | Controlled repeat on the VM (see CONTROLLER_EVALUATION.md). |
-| 8 | Test gaps: no tests of the gap-restart behaviour, mirrored anti-windup, wrap at the +/-pi seam, curved paths, a car facing west, duplicate points, pedal exclusivity over a sweep, or closed-loop behaviour. | Tests | Added; each new PID test was checked by mutation (see below). |
+| 8 | Test gaps: no tests of the gap-restart behaviour, mirrored anti-windup, wrap at the +/-pi seam, curved paths, a car facing west, duplicate points, pedal exclusivity over a sweep, or closed-loop behaviour. | Tests | Added; each new PID test was checked by mutation (see "Mutation check" below). |
 | 9 | `run_tests.sh` had no warnings-as-errors or sanitizer mode. | Tests | `WERROR=1`, `SANITIZE=1`. |
+| 10 | The starter client `simulatorAPI.py` compares strings with `is` (`is 'Green'`, `is not 'none'`, around lines 203 and 479). It works only through CPython's string interning and warns on newer Python. | Latent bug | Found, **deliberately left unchanged**: it is Udacity's file, outside the PID work, and the behaviour is correct on the VM's interpreter. Worth fixing to `==` if the file is ever maintained. |
 
 ## What was checked and found sound
 
@@ -54,10 +55,18 @@ Audit of the repository as found, before the changes in this branch.
 * Output is clamped to the limits; limits passed in the wrong order are swapped, not inverted.
 * Non-finite errors never reach the integral.
 * The pedal mapping can never apply throttle and brake together (tested over a sweep of commands,
-  and `both_pedals_samples` is 0 in all 16 valid runs).
+  and `both_pedals_samples` is 0 in all valid runs).
 * JSON parsing is wrapped in `try/catch`, missing fields produce a safe stop (brake 1) instead of a
   crash, and trajectory arrays are validated for emptiness, equal length and finiteness.
 * Disconnect and reconnect reset both PIDs.
+
+## Mutation check
+
+Each of these bugs was inserted into `pid_controller.cpp` one at a time and the tests were rerun; all eight make
+the tests fail (8 of 8 caught): conditional anti-windup removed, integral accumulated without the time step,
+derivative sign flipped, long-gap detection disabled, non-finite error accepted, output clamp removed, `Reset()`
+keeping the integral, and a zero interval overwriting the stored sample. The unmodified file passes. This shows the
+tests are sensitive to these faults; it does not prove coverage of every fault.
 
 ## Not verifiable here
 
