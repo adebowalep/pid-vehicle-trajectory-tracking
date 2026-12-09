@@ -1,18 +1,21 @@
 # PID trajectory tracking: report
 
-> **Status.** The code is written and checked outside CARLA. Everything marked
-> **PENDING** needs a run on the Udacity VM. Replace those parts with what you
-> actually observe, then delete this note.
+> **Status.** Built, unit tested and run in CARLA on the Udacity VM (runs 01-17). The
+> simulator video is still **PENDING**: the VM has no screen recorder installed.
 
 ## 1. Evidence
 
-**Step 1, stationary vehicle** — PENDING
+**Step 1, stationary vehicle.** With the stationary stage, the controller sent brake 1,
+throttle 0, steer 0 and the car stayed at speed 0 in CARLA (screenshot from the VM).
 
-<!-- ![Stationary vehicle](project/results/stationary.png) -->
+![Stationary vehicle](project/results/stationary_stage.png)
 
-**Simulator video** — PENDING
+**Final gains driving (run17, defaults, 90 s).** The car follows the planner's path;
+the on-screen display shows the planner's "DECEL TO STOP" behaviour at a stop line.
 
-<!-- [Trajectory tracking video](project/results/tracking.mp4) -->
+![Driving run17](project/results/final/driving_run17.png)
+
+**Simulator video** — PENDING. Not recorded yet.
 
 ## 2. What the plots show
 
@@ -26,15 +29,29 @@ The horizontal axis is the control iteration, not time.
 | *_pid_terms | P, I and D contributions | which term drives the command, and when |
 | cross_track_error | distance from the path [m] | only where the car is alongside the path |
 
-<!--
+All plots below are from run17 (final gains, 90 s, 176 control cycles).
+
 ![Steering](project/results/final/steering.png)
 ![Longitudinal](project/results/final/longitudinal.png)
 ![Speed tracking](project/results/final/speed_tracking.png)
 ![Steering terms](project/results/final/steering_pid_terms.png)
 ![Speed terms](project/results/final/longitudinal_pid_terms.png)
--->
 
-**Observations** — PENDING (a few sentences per plot).
+**Observations (run17)**
+
+* **Steering.** The heading error stays within about +-0.06 rad on the straight parts and
+  the steer command follows it closely with no oscillation. There is one large event: at
+  iterations 132-150 (about x = 218-231 m) the heading error rises to 0.42 rad and the
+  steer command to 0.29, then both return to about zero within roughly ten iterations.
+  This is the bend in the path, not a weave. The command never saturates.
+* **Speed.** After each standing start the speed error starts at 3 m/s and decays
+  smoothly to about 0 within roughly 25 iterations, with throttle settling near 0.29.
+  When the planner lowers the target to 1 m/s and then 0 the error goes to about -1.7 m/s
+  (the car is faster than the new target) and the controller lifts the throttle.
+  Brake is used only at the start and at stops (value 0.5 while the target is 0).
+* **Speed tracking.** The actual speed lags the target by about 25 iterations after
+  each increase and does not overshoot with speed Kp 0.15 (peak 3.5 m/s, target 3 m/s).
+  It overshot more with higher speed Kp (section 4).
 
 ## 3. Role of P, I and D
 
@@ -49,7 +66,12 @@ The horizontal axis is the control iteration, not time.
   reduces overshoot. It amplifies noise, and jumps when the aim point or the target
   speed changes suddenly.
 
-**Seen in these runs** — PENDING (quote the P/I/D plots and the comparison plots).
+**Seen in these runs.** In the steering terms plot the P term carries almost all of the
+command (steer Kp 0.7 times the heading error); the I term stays tiny (Ki 0.002) and the
+D term is small and only visible where the error changes quickly, at the start of the
+bend. In the speed terms plot the P term gives the sharp response after a target change
+and the I term then provides the steady throttle of about 0.29 needed to hold 3 m/s,
+which is why speed Ki 0 (run08) tracked worse and why a higher Kp overshot (run05).
 
 ## 4. How the gains were selected
 
@@ -88,6 +110,7 @@ samples with speed below 0.1 m/s, a target of at least 1 m/s and throttle above 
 | run14 | steering Kp 0.7, speed Kp 0.15 | 0.70/0.002/0.05 | 0.15/0.05/0 | 0.90 | 0.79 | 3.53 | 0.092 | 0 | 231 |
 | run15 | steering Kp 1.0 | 1.00/0.002/0.05 | 0.25/0.05/0 | 1.00 | 0.91 | 4.75 | 0.056 | 0 | 234 |
 | run16 | repeat of run14 | 0.70/0.002/0.05 | 0.15/0.05/0 | 0.95 | 0.85 | 3.52 | 0.083 | 0 | 231 |
+| run17 | final defaults, no overrides | 0.70/0.002/0.05 | 0.15/0.05/0 | 0.95 | 0.85 | 3.50 | 0.085 | 0 | 231 |
 
 run03 and run12 logged nothing because the simulator window stayed black; they are kept
 in `runs/` as failures, are not used for any conclusion, and the CARLA warm-up delay in
@@ -128,16 +151,24 @@ activity, so 0.7 was kept as the balance. Limits: one route, one 90 s length (ab
 235 m), one run per setting except the repeats shown, and no run with other
 obstacles or speeds. These are the best of the tested values, not an optimum.
 
-<!--
-![Heading error comparison](project/results/compare/compare_heading_error.png)
-![Speed error comparison](project/results/compare/compare_speed_error.png)
--->
+Run17 used the built-in defaults with no overrides and matched runs 14 and 16, so the
+selected gains are repeatable (three runs: heading RMSE 0.083-0.092, speed RMSE 0.90-0.95).
+Comparison plots between runs were not generated.
 
 ## 5. Tracking and recovery
 
-PENDING: start-up, speed changes, braking, curves, the manoeuvre around the parked
-cars, and how quickly the heading error returned towards zero afterwards. Say whether
-the route was completed and whether there were collisions.
+From run17 and runs 14-16 (all the same within the run-to-run spread):
+
+* **Start-up:** the car holds the brake at standstill, then accelerates on a throttle
+  of about 0.5 and reaches the 3 m/s target in about 25 iterations.
+* **Speed changes and stops:** it follows the planner's target steps from 3 to 1 to 0
+  m/s and stops at the stop lines using brake 0.5, then starts again.
+* **Curve:** the heading error peaked at 0.42 rad at the bend near x = 227 m and was back
+  near zero about ten iterations later. It never exceeded steer 0.29 (no saturation).
+* **Route:** the 90 s run covers about 231 m of the route, up to x = 231 m, y = 45 m.
+  The run is time-limited, so "route completed" is not claimed.
+* **Collisions and parked cars:** not checked. No collision log was recorded, and I did
+  not verify whether the route passes parked cars, so nothing is claimed about them.
 
 ## 6. Automatic tuning (proposed, not implemented)
 
@@ -193,23 +224,24 @@ Improvements, none of them implemented:
 * `project/tests/run_tests.sh` passes with g++ 9.4 on Ubuntu 20.04.
 * The whole controller, planner included, compiled against small stand-ins for the
   CARLA, glog and uWebSockets headers, and ran a simple vehicle model and malformed
-  inputs without crashing. This checks the software only. It is **not** simulator
-  evidence, and the real build on the VM is still PENDING.
+  inputs without crashing. This checks the software only; it is not simulator evidence.
+* On the VM: the real build against CARLA and uWebSockets succeeded and
+  `tests/run_tests.sh` printed "All control tests passed".
 
 ## 10. Rubric checklist
 
 | Criterion | Where | Status |
 |---|---|---|
-| Linux command line build and test | README | PENDING on VM |
+| Linux command line build and test | README | done on VM |
 | README and comments | README, source | done |
-| Compiles and creates two PID objects | `main.cpp`, `pid_controller.*` | PENDING real build |
+| Compiles and creates two PID objects | `main.cpp`, `pid_controller.*` | done, built on VM |
 | Discrete integrator and derivative | `PID::UpdateError` | done, unit tested |
 | Class structure completed and used | `pid_controller.h`, `.cpp` | done |
 | Speed and yaw errors, commented | `main.cpp` | done |
 | Errors sent to PID, `error_steer = 0` removed | `main.cpp` | done |
-| Several gains tested, best chosen | section 4 | PENDING |
-| Plots in report | section 2 | PENDING |
-| Plot analysis | section 2 | PENDING |
-| Role of P, I, D | section 3 | theory done, plot references PENDING |
+| Several gains tested, best chosen | section 4 | done (runs 01-17) |
+| Plots in report | section 2 | done (run17) |
+| Plot analysis | section 2 | done |
+| Role of P, I, D | section 3 | done |
 | Auto-tuning, pros and cons, improvements | sections 6–8 | done |
-| Stationary screenshot and video | section 1 | PENDING |
+| Stationary screenshot and video | section 1 | screenshot done, video PENDING |
