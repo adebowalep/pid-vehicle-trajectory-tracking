@@ -48,7 +48,8 @@ All plots below are from run17 (final gains, 90 s, 176 control cycles).
   smoothly to about 0 within roughly 25 iterations, with throttle settling near 0.29.
   When the planner lowers the target to 1 m/s and then 0 the error goes to about -1.7 m/s
   (the car is faster than the new target) and the controller lifts the throttle.
-  Brake is used only at the start and at stops (value 0.5 while the target is 0).
+  Brake 0.5 is applied only while standing at a zero target (the start and two stops);
+  during the slow-downs the controller just releases the throttle.
 * **Speed tracking.** The actual speed lags the target by about 25 iterations after
   each increase and does not overshoot with speed Kp 0.15 (peak 3.5 m/s, target 3 m/s).
   It overshot more with higher speed Kp (section 4).
@@ -68,8 +69,8 @@ All plots below are from run17 (final gains, 90 s, 176 control cycles).
 
 **Seen in these runs.** In the steering terms plot the P term carries almost all of the
 command (steer Kp 0.7 times the heading error); the I term stays tiny (Ki 0.002) and the
-D term is small and only visible where the error changes quickly, at the start of the
-bend. In the speed terms plot the P term gives the sharp response after a target change
+D term is small and only visible where the error changes quickly, at the bend (about
+0.007). The speed D term is zero because speed Kd is 0. In the speed terms plot the P term gives the sharp response after a target change
 and the I term then provides the steady throttle of about 0.29 needed to hold 3 m/s,
 which is why speed Ki 0 (run08) tracked worse and why a higher Kp overshot (run05).
 
@@ -162,7 +163,7 @@ From run17 and runs 14-16 (all the same within the run-to-run spread):
 * **Start-up:** the car holds the brake at standstill, then accelerates on a throttle
   of about 0.5 and reaches the 3 m/s target in about 25 iterations.
 * **Speed changes and stops:** it follows the planner's target steps from 3 to 1 to 0
-  m/s and stops at the stop lines using brake 0.5, then starts again.
+  m/s by releasing the throttle, holds brake 0.5 once stopped, then starts again.
 * **Curve:** the heading error peaked at 0.42 rad at the bend near x = 227 m and was back
   near zero about ten iterations later. It never exceeded steer 0.29 (no saturation).
 * **Route:** the 90 s run covers about 231 m of the route, up to x = 231 m, y = 45 m.
