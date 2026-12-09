@@ -20,6 +20,6 @@ mkdir -p "$out"
 for log in steer_pid_data.txt throttle_pid_data.txt pid_telemetry.csv pid_run_config.txt; do
   [ -f "$log" ] && cp "$log" "$out/"
 done
-echo "reference_clock=${REFERENCE_CLOCK:-frame}" >> "$out/pid_run_config.txt"
+echo "reference_clock=${REFERENCE_CLOCK:-sim}" >> "$out/pid_run_config.txt"
 echo "Saved logs to $out"
 python3 plot_pid.py --run "$out" --save "$out/plots"
