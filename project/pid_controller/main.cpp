@@ -394,9 +394,35 @@ int main (int argc, char** argv)
           // Steering control
           ////////////////////////////////////////
 
-          // Steering is added in the next step: keep the wheel centred.
+          // Update the delta time with the previous command
+          pid_steer.UpdateDeltaTime(new_delta_time);
+
+          // Steering error = HEADING error (rad): the direction from the car to a
+          // point ahead on the planned path, minus the car's current heading.
+          // Positive means the path is to the right, and CARLA's positive steer
+          // turns right, so the PID output needs no sign flip. Note this is not a
+          // wheel angle: the PID turns a heading error into a steer command.
           double error_steer = 0.0;
           double steer_output = 0.0;
+
+          control::HeadingTarget target;
+          if (trajectory_ok) {
+            target = control::select_heading_target(x_points, y_points, x_position,
+                                                    y_position, vehicle_yaw,
+                                                    settings.lookahead);
+          }
+
+          if (target.valid) {
+            // Wrapped to [-pi, pi] so crossing +/-180 deg is not a huge error.
+            error_steer = control::wrap_angle(target.heading - vehicle_yaw);
+
+            // Compute control to apply
+            pid_steer.UpdateError(error_steer);
+            steer_output = pid_steer.TotalError();
+          } else {
+            // No direction to follow (e.g. all points coincide while stopped).
+            pid_steer.Reset();
+          }
 
           ////////////////////////////////////////
           // Throttle control
