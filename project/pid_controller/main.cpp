@@ -12,6 +12,7 @@
 #include <string>
 #include <array>
 #include <cfloat>
+#include <cstdlib>
 #include <chrono>
 #include <cmath>
 #include <iostream>
@@ -355,6 +356,13 @@ int main (int argc, char** argv)
           return;
         }
 
+        // A NaN or infinity in any scalar would reach the planner and the PID.
+        if (!control::all_finite({yaw, vehicle_yaw, velocity, sim_time, waypoint_x,
+                                  waypoint_y, waypoint_t, x_position, y_position})) {
+          send_safe_stop("non-finite value in the telemetry");
+          return;
+        }
+
         // The planner indexes these arrays without checking them.
         if (!control::valid_trajectory(x_points, y_points, v_points)) {
           send_safe_stop("empty, mismatched or non-finite trajectory");
@@ -543,10 +551,15 @@ int main (int argc, char** argv)
       cout << "Disconnected" << endl;
     });
 
+  // Only the local simulator client talks to this server, so listen on the
+  // loopback interface. CONTROLLER_BIND=0.0.0.0 restores the old behaviour for
+  // a client on another machine; do that only on a trusted network.
   int port = 4567;
-  if (h.listen("0.0.0.0", port))
+  const char* bind_env = std::getenv("CONTROLLER_BIND");
+  const string bind_address = (bind_env && *bind_env) ? bind_env : "127.0.0.1";
+  if (h.listen(bind_address.c_str(), port))
     {
-      cout << "Listening to port " << port << endl;
+      cout << "Listening to " << bind_address << ":" << port << endl;
       h.run();
     }
   else

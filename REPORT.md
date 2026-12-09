@@ -1,6 +1,6 @@
 # PID trajectory tracking: report
 
-> **Status.** Built, unit tested and run in CARLA on the Udacity VM (runs 01-18).
+> **Status.** Built, unit tested and run in CARLA on the Udacity VM (runs 01-22; the analysis is in [docs/CONTROLLER_EVALUATION.md](docs/CONTROLLER_EVALUATION.md)).
 
 ## 1. Evidence
 
@@ -117,6 +117,13 @@ samples with speed below 0.1 m/s, a target of at least 1 m/s and throttle above 
 | run16 | repeat of run14 | 0.70/0.002/0.05 | 0.15/0.05/0 | 0.95 | 0.85 | 3.52 | 0.083 | 0 | 231 |
 | run17 | final defaults, no overrides | 0.70/0.002/0.05 | 0.15/0.05/0 | 0.95 | 0.85 | 3.50 | 0.085 | 0 | 231 |
 | run18 | final defaults, screen-recorded | 0.70/0.002/0.05 | 0.15/0.05/0 | 1.00 | 0.91 | 3.00 | 0.072 | 0 | 230 |
+
+Runs 19-22 were added during the final validation (see [docs/CONTROLLER_EVALUATION.md](docs/CONTROLLER_EVALUATION.md)):
+run19 and run20 repeat run01 and the selected gains with the original frame-counting clock and both stalled near
+x = 181 m (so 3 of 3 frame-clock runs stalled); run21 and run22 use the selected gains with the simulation clock as
+the default and completed normally. The metrics in the table above were computed during tuning with the methods of
+that time; the later, consistently defined metrics are in `reports/controller_comparison.csv` and the two sets use
+different definitions (for example the route-distance and iteration counts), so compare within one table only.
 
 run03 and run12 logged nothing because the simulator window stayed black; they are kept
 in `runs/` as failures, are not used for any conclusion, and the CARLA warm-up delay in

@@ -1,0 +1,45 @@
+name: CI
+
+# Builds and tests the simulator-independent parts of the controller. CARLA is not
+# installed here: the simulator experiments are archived under project/runs/.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: C++ unit tests (${{ matrix.compiler }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler version
+        run: ${{ matrix.compiler }} --version
+      - name: Build and run tests (warnings are errors)
+        run: CXX=${{ matrix.compiler }} WERROR=1 ./project/tests/run_tests.sh
+      - name: Build and run tests with AddressSanitizer and UBSan
+        run: CXX=${{ matrix.compiler }} WERROR=1 SANITIZE=1 ./project/tests/run_tests.sh
+
+  evaluation:
+    name: Regenerate metrics from archived telemetry
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies
+        run: pip install numpy pandas matplotlib
+      - name: Recompute metrics and figures (no CARLA needed)
+        working-directory: project
+        run: python3 analyze_runs.py --csv "$RUNNER_TEMP/controller_comparison.csv" --plots "$RUNNER_TEMP/evaluation"
+      - name: Committed CSV matches the recomputed one
+        run: python3 project/check_metrics_csv.py reports/controller_comparison.csv "$RUNNER_TEMP/controller_comparison.csv"

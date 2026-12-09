@@ -121,19 +121,33 @@ def metrics(run):
 
 
 def compare(plt, runs, save):
+    """Overlay archived runs against simulation time (seconds). Missing or empty logs are reported."""
+    loaded = []
+    for run in runs:
+        t = read_telemetry(run)
+        name = os.path.basename(os.path.normpath(run))
+        if t is None or 'sim_time' not in t:
+            print(f'WARNING: {run}: no usable pid_telemetry.csv, left out of the comparison')
+            continue
+        loaded.append((name, t))
+    if not loaded:
+        raise SystemExit('None of the given runs has usable telemetry.')
     figures = {
         'compare_heading_error': ('heading_error', 'heading error [rad]'),
-        'compare_steer': ('steer', 'steer command [-]'),
-        'compare_speed_error': ('speed_error', 'speed error [m/s]'),
+        'compare_steer': ('steer', 'steer command [-1..1]'),
+        'compare_speed_error': ('speed_error', 'speed error, reference - measured [m/s]'),
+        'compare_speed': ('speed', 'speed [m/s]'),
+        'compare_throttle': ('throttle', 'throttle [0..1]'),
     }
     for name, (column, ylabel) in figures.items():
         fig, ax = plt.subplots(figsize=(10, 4))
-        for run in runs:
-            t = read_telemetry(run)
-            if t is not None:
-                ax.plot(t['iteration'].to_numpy(), t[column].to_numpy(), linewidth=1,
-                        label=os.path.basename(os.path.normpath(run)))
-        ax.set_xlabel('Control iteration (not elapsed time)')
+        for run_name, t in loaded:
+            ax.plot(t['sim_time'].to_numpy(), t[column].to_numpy(), linewidth=1, label=run_name)
+        if column == 'speed':
+            ref = loaded[0][1]
+            ax.plot(ref['sim_time'].to_numpy(), ref['ref_speed'].to_numpy(), 'k--', linewidth=0.8,
+                    label=f'reference ({loaded[0][0]})')
+        ax.set_xlabel('simulation time [s]')
         ax.set_ylabel(ylabel)
         ax.grid(True, alpha=0.3)
         ax.legend()
