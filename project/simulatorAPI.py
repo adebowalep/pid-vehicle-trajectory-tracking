@@ -123,6 +123,12 @@ def get_actor_display_name(actor, truncate=250):
     name = ' '.join(actor.type_id.replace('_', '.').title().split('.')[1:])
     return (name[:truncate - 1] + u'\u2026') if len(name) > truncate else name
 
+def clamp(value, low, high, fallback):
+    """Return value limited to [low, high], or fallback if it is not a number."""
+    if not isinstance(value, (int, float)) or not math.isfinite(value):
+        return fallback
+    return min(max(float(value), low), high)
+
 def magnitude(vector):
     return math.sqrt(vector.x*vector.x+vector.y*vector.y+vector.z*vector.z)
 
@@ -303,7 +309,12 @@ class World(object):
                 _pivot.location.z += 2 + _view_radius * math.sin(math.pi + _view_pitch)
                 # Teleports the actor to a given transform (location and rotation):
 #                 self.player.set_transform(way_points[0])
-                self.player.apply_control(carla.VehicleControl(throttle=throttle, steer=steer, brake=brake))
+                # The steering PID may output [-1.2, 1.2] (course requirement),
+                # but CARLA's actuator range is [-1, 1], so clamp here.
+                self.player.apply_control(carla.VehicleControl(
+                    throttle=clamp(throttle, 0.0, 1.0, 0.0),
+                    steer=clamp(steer, -1.0, 1.0, 0.0),
+                    brake=clamp(brake, 0.0, 1.0, 1.0)))
 
 
     def restart(self):
@@ -858,7 +869,7 @@ def game_loop(args):
                 location_y = t.location.y
                 location_z = t.location.z
 
-                ws.send(json.dumps({'traj_x': x_points, 'traj_y': y_points, 'traj_v': v_points ,'yaw': _prev_yaw, "velocity": velocity, 'time': sim_time, 'waypoint_x': waypoint_x, 'waypoint_y': waypoint_y, 'waypoint_t': waypoint_t, 'waypoint_j': waypoint_j, 'tl_state': _tl_state, 'obst_x': obst_x, 'obst_y': obst_y, 'location_x': location_x, 'location_y': location_y, 'location_z': location_z } ))
+                ws.send(json.dumps({'traj_x': x_points, 'traj_y': y_points, 'traj_v': v_points ,'yaw': _prev_yaw, "velocity": velocity, 'time': sim_time, 'waypoint_x': waypoint_x, 'waypoint_y': waypoint_y, 'waypoint_t': waypoint_t, 'waypoint_j': waypoint_j, 'tl_state': _tl_state, 'obst_x': obst_x, 'obst_y': obst_y, 'location_x': location_x, 'location_y': location_y, 'location_z': location_z, 'vehicle_yaw': t.rotation.yaw * math.pi / 180 } ))
 
             clock.tick_busy_loop(60)
             world.tick(clock)
