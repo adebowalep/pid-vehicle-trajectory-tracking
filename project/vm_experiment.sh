@@ -37,7 +37,7 @@ for _ in $(seq 1 90); do
   ss -ltn 2>/dev/null | grep -q ':2000 ' && break
   sleep 2
 done
-sleep 20   # let the town finish loading
+sleep 40   # let the town finish loading
 
 # 3 + 4. Run the experiment; screenshot halfway through (the client needs
 # about 25 s to spawn the car, so the picture is taken after that).

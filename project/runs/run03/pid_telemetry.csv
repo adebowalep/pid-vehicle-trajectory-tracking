@@ -1,0 +1,1 @@
+iteration,sim_time,dt,status,ref_speed,speed,speed_error,speed_p,speed_i,speed_d,throttle,brake,desired_heading,yaw,heading_error,steer_p,steer_i,steer_d,steer,cross_track_error,x,y,target_x,target_y
