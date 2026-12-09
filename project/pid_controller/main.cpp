@@ -286,32 +286,77 @@ int main (int argc, char** argv)
 
   h.onMessage([&](uWS::WebSocket<uWS::SERVER> ws, char *data, size_t length, uWS::OpCode opCode)
   {
+        // The network buffer is not null terminated: pass its length.
         auto s = hasData(string(data, length));
 
-        if (s != "") {
+        // The client sends nothing new until it gets a reply, so every message
+        // is answered. This is the reply used when the input cannot be trusted:
+        // brake, no steering, and no new trajectory points.
+        auto send_safe_stop = [&ws](const string& reason) {
+          cerr << "Safe stop: " << reason << endl;
+          json msgJson;
+          msgJson["brake"] = 1.0;
+          msgJson["throttle"] = 0.0;
+          msgJson["steer"] = 0.0;
+          for (const char* key : {"trajectory_x", "trajectory_y", "trajectory_v",
+                                  "spirals_x", "spirals_y", "spirals_v", "spiral_idx"}) {
+            msgJson[key] = json::array();
+          }
+          msgJson["active_maneuver"] = behavior_planner.get_active_maneuver();
+          msgJson["update_point_thresh"] = 16;
+          auto msg = msgJson.dump();
+          ws.send(msg.data(), msg.length(), uWS::OpCode::TEXT);
+        };
 
+        if (s == "") {
+          send_safe_stop("message has no usable JSON object");
+          return;
+        }
+
+        vector<double> x_points, y_points, v_points, x_obst, y_obst;
+        double yaw, vehicle_yaw, velocity, sim_time, waypoint_x, waypoint_y, waypoint_t;
+        double x_position, y_position;
+        bool is_junction;
+        string tl_state;
+        try {
           auto data = json::parse(s);
 
-          vector<double> x_points = data["traj_x"];
-          vector<double> y_points = data["traj_y"];
-          vector<double> v_points = data["traj_v"];
-          double yaw = data["yaw"];
-          double velocity = data["velocity"];
-          double sim_time = data["time"];
-          double waypoint_x = data["waypoint_x"];
-          double waypoint_y = data["waypoint_y"];
-          double waypoint_t = data["waypoint_t"];
-          bool is_junction = data["waypoint_j"];
-          string tl_state = data["tl_state"];
-
-          double x_position = data["location_x"];
-          double y_position = data["location_y"];
-          double z_position = data["location_z"];
+          x_points = data.at("traj_x").get<vector<double>>();
+          y_points = data.at("traj_y").get<vector<double>>();
+          v_points = data.at("traj_v").get<vector<double>>();
+          // "yaw" is the heading of the planned path (what the planner expects).
+          yaw = data.at("yaw");
+          // "vehicle_yaw" is the car's real heading (rad), added to
+          // simulatorAPI.py; steering feedback needs the measured value.
+          vehicle_yaw = data.at("vehicle_yaw");
+          velocity = data.at("velocity");
+          sim_time = data.at("time");
+          waypoint_x = data.at("waypoint_x");
+          waypoint_y = data.at("waypoint_y");
+          waypoint_t = data.at("waypoint_t");
+          is_junction = data.at("waypoint_j");
+          tl_state = data.at("tl_state").get<string>();
+          x_position = data.at("location_x");
+          y_position = data.at("location_y");
 
           if(!have_obst){
-          	vector<double> x_obst = data["obst_x"];
-          	vector<double> y_obst = data["obst_y"];
-          	set_obst(x_obst, y_obst, obstacles, have_obst);
+            x_obst = data.at("obst_x").get<vector<double>>();
+            y_obst = data.at("obst_y").get<vector<double>>();
+          }
+        } catch (const std::exception& error) {
+          send_safe_stop(error.what());
+          return;
+        }
+
+        // The planner indexes these arrays without checking them.
+        if (!control::valid_trajectory(x_points, y_points, v_points)) {
+          send_safe_stop("empty, mismatched or non-finite trajectory");
+          return;
+        }
+
+        {
+          if(!have_obst){
+            set_obst(x_obst, y_obst, obstacles, have_obst);
           }
 
           State goal;
