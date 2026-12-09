@@ -1,2 +1,7 @@
 .DS_Store
 .idea
+__pycache__/
+CMakeCache.txt
+/project/pid_controller/pid_controller
+/project/pid_telemetry.csv
+/project/pid_run_config.txt
