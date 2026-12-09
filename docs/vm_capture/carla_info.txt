@@ -1,0 +1,8 @@
+client_version baf43b07
+server_version baf43b07
+map Town03
+synchronous_mode False
+fixed_delta_seconds None
+no_rendering_mode False
+spawn_points 265
+ego_spawn_index_1 65.52 7.81 0.28 yaw 0.86
