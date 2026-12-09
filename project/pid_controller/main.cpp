@@ -371,11 +371,79 @@ int main (int argc, char** argv)
 
           path_planner(x_points, y_points, v_points, yaw, velocity, goal, is_junction, tl_state, spirals_x, spirals_y, spirals_v, best_spirals);
 
-          // Controllers are connected in the next steps: hold the car still.
-          const double steer_output = 0.0;
-          const double throttle_output = 0.0;
-          const double brake_output = 1.0;
+          // Delta time from the simulator's own clock, in seconds. (time() only
+          // has 1 s resolution, so it returns 0 for most control cycles.)
+          double new_delta_time = 0.0;  // first sample: no interval yet
+          if (have_prev_time) {
+            new_delta_time = sim_time - prev_sim_time;
+            if (new_delta_time < 0.0) {
+              cout << "Simulation time went backwards: resetting controllers" << endl;
+              pid_steer.Reset();
+              pid_throttle.Reset();
+              new_delta_time = 0.0;
+            }
+          }
+          have_prev_time = std::isfinite(sim_time);
+          prev_sim_time = sim_time;
 
+          // The planner only adds points, but check again before reading them.
+          const bool trajectory_ok = control::valid_trajectory(x_points, y_points, v_points) &&
+                                     std::isfinite(velocity) && velocity >= 0.0;
+
+          ////////////////////////////////////////
+          // Steering control
+          ////////////////////////////////////////
+
+          // Steering is added in the next step: keep the wheel centred.
+          double error_steer = 0.0;
+          double steer_output = 0.0;
+
+          ////////////////////////////////////////
+          // Throttle control
+          ////////////////////////////////////////
+
+          // Update the delta time with the previous command
+          pid_throttle.UpdateDeltaTime(new_delta_time);
+
+          // Speed error (m/s) = desired - actual. The planner's desired speed is
+          // the LAST element of v_points. Too slow gives a positive error and so
+          // throttle; too fast gives a negative error and so brake.
+          double error_throttle = 0.0;
+          double desired_speed = 0.0;
+          control::Pedals pedals = {0.0, 1.0};  // safe default: brake
+
+          if (trajectory_ok) {
+            desired_speed = std::max(v_points.back(), 0.0);
+            error_throttle = desired_speed - velocity;
+
+            if (desired_speed < kStopTargetSpeed && velocity < kStopActualSpeed) {
+              // Stopped on purpose: hold the car and forget the old integral.
+              pid_throttle.Reset();
+              pedals = {0.0, kHoldBrake};
+            } else {
+              // Compute control to apply, then map [-1, 1] onto the two pedals.
+              pid_throttle.UpdateError(error_throttle);
+              pedals = control::map_longitudinal(pid_throttle.TotalError());
+              // Never accelerate towards a zero target, even with integral left.
+              if (desired_speed < kStopTargetSpeed) pedals.throttle = 0.0;
+            }
+          } else {
+            pid_throttle.Reset();
+          }
+
+          double throttle_output = pedals.throttle;
+          double brake_output = pedals.brake;
+
+          if (stationary) {  // step 1 demonstration: override every actuator
+            steer_output = 0.0;
+            throttle_output = 0.0;
+            brake_output = 1.0;
+          }
+
+          // Save data. Columns match plot_pid.py.
+          file_steer << i << " " << error_steer << " " << steer_output << endl;
+          file_throttle << i << " " << error_throttle << " " << brake_output
+                        << " " << throttle_output << endl;
 
           // Send control
           json msgJson;
